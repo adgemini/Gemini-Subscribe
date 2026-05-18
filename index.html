@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gemini 会员充值面板</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --border: #2a2d3e;
+    --accent: #6c63ff;
+    --accent-hover: #7c74ff;
+    --success: #22c55e;
+    --error: #ef4444;
+    --warn: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --radius: 10px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  .container { max-width: 900px; margin: 0 auto; }
+
+  h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 24px; text-align: center; }
+
+  .pro-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    padding: 4px 14px;
+    border-radius: 99px;
+    border: 2px solid #ef4444;
+    color: #ef4444;
+    vertical-align: middle;
+    margin-left: 10px;
+    position: relative;
+    top: -2px;
+    text-transform: uppercase;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* Key row */
+  .key-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .key-row input { flex: 1 1 180px; min-width: 0; }
+  .key-row-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+
+  .balance-badge {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.88rem;
+    white-space: nowrap;
+    color: var(--success);
+    font-weight: 600;
+    min-width: 74px;
+    text-align: center;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Inputs */
+  input, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 11px 12px;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+
+  input:focus, select:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--muted); }
+
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; }
+  .field-optional::after { content: '  可选'; color: var(--muted); font-size: 0.7rem; }
+
+  /* Buttons */
+  button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 11px 18px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, opacity 0.15s;
+    white-space: nowrap;
+    min-height: 44px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  button:hover { background: var(--accent-hover); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.danger { background: var(--error); }
+  button.danger:hover { background: #dc2626; }
+  button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  button.secondary:hover { background: var(--border); }
+  button.sm { padding: 5px 11px; font-size: 0.75rem; min-height: 30px; border-radius: 5px; }
+  .btn-full { width: 100%; margin-top: 4px; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px;
+    margin-bottom: 16px;
+  }
+
+  .tab {
+    flex: 1;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .tab:hover { color: var(--text); background: var(--border); }
+  .tab.active { background: var(--accent); color: #fff; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Radio group */
+  .radio-group { display: flex; gap: 10px; }
+
+  .radio-option {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .radio-option:hover { border-color: var(--accent); }
+  .radio-option.selected { border-color: var(--accent); background: rgba(108,99,255,0.1); }
+  .radio-option input[type=radio] { display: none; }
+  .radio-label { font-size: 0.88rem; font-weight: 600; }
+  .radio-desc { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+  /* Result (manual query) */
+  .result {
+    margin-top: 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    font-size: 0.84rem;
+    display: none;
+  }
+
+  .result.show { display: block; }
+  .result.success { border-color: var(--success); }
+  .result.error { border-color: var(--error); }
+  .result.warn { border-color: var(--warn); }
+
+  .info-grid { display: grid; gap: 5px; }
+  .info-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .info-key { color: var(--muted); min-width: 80px; font-size: 0.8rem; }
+  .info-val { font-size: 0.8rem; word-break: break-all; }
+
+  .offer-section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .offer-section a { color: var(--accent); word-break: break-all; font-size: 0.8rem; }
+
+  /* Spinner */
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Task list ── */
+  .task-list {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-top: 16px;
+    overflow: hidden;
+  }
+
+  /* Filter tabs (orange style) */
+  .task-filter-bar {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .task-filter-bar::-webkit-scrollbar { display: none; }
+
+  .task-filter-tab {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    padding: 12px 16px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    min-height: unset;
+    border-radius: 0;
+    margin-bottom: -1px;
+    transition: color 0.15s, border-color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .task-filter-tab:hover { color: var(--text); background: transparent; }
+  .task-filter-tab.active { color: var(--warn); border-bottom-color: var(--warn); }
+
+  .poll-indicator {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    padding: 0 14px;
+    flex-shrink: 0;
+  }
+
+  .poll-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .poll-dot.active { background: var(--success); animation: pulse 1.5s infinite; }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* Table */
+  .task-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  .task-table { width: 100%; min-width: 620px; border-collapse: collapse; }
+
+  .task-table th {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    background: rgba(0,0,0,0.15);
+  }
+
+  .task-table td {
+    padding: 13px 14px;
+    font-size: 0.84rem;
+    border-bottom: 1px solid rgba(42,45,62,0.5);
+    vertical-align: middle;
+  }
+
+  .task-table tbody tr:last-child td { border-bottom: none; }
+  .task-table tbody tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .col-id { color: var(--muted); font-weight: 600; font-size: 0.82rem; }
+
+  .col-email { font-weight: 500; max-width: 200px; }
+  .col-email span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .col-status { white-space: nowrap; }
+
+  .type-tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 6px;
+    margin-bottom: 5px;
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .sb-Pending { background: rgba(245,158,11,0.15); color: var(--warn); }
+  .sb-Pending .status-dot { background: var(--warn); }
+  .sb-Running { background: rgba(108,99,255,0.15); color: var(--accent); }
+  .sb-Running .status-dot { background: var(--accent); animation: pulse 1.2s infinite; }
+  .sb-Success { background: rgba(34,197,94,0.15); color: var(--success); }
+  .sb-Success .status-dot { background: var(--success); }
+  .sb-Failed  { background: rgba(239,68,68,0.15); color: var(--error); }
+  .sb-Failed .status-dot { background: var(--error); }
+
+  .col-msg { color: var(--muted); max-width: 240px; font-size: 0.8rem; }
+  .col-msg span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .col-time { color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+
+  .col-action .btn-group { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
+
+  .btn-detail {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 10px;
+    font-size: 0.75rem;
+    min-height: 28px;
+    border-radius: 5px;
+    font-weight: 500;
+  }
+
+  .btn-detail:hover { background: var(--border); }
+
+  .btn-copy {
+    background: rgba(34,197,94,0.12);
+    border: 1px solid rgba(34,197,94,0.35);
+    color: var(--success);
+    padding: 5px 10px;
+    font-size: 0.75rem;
+    min-height: 28px;
+    border-radius: 5px;
+    font-weight: 600;
+  }
+
+  .btn-copy:hover { background: rgba(34,197,94,0.22); }
+
+  .btn-cancel-row {
+    background: rgba(239,68,68,0.12);
+    border: 1px solid rgba(239,68,68,0.35);
+    color: var(--error);
+    padding: 5px 10px;
+    font-size: 0.75rem;
+    min-height: 28px;
+    border-radius: 5px;
+    font-weight: 600;
+  }
+
+  .btn-cancel-row:hover { background: rgba(239,68,68,0.22); }
+
+  .btn-buy {
+    background: rgba(245,158,11,0.12);
+    border: 1px solid rgba(245,158,11,0.35);
+    color: var(--warn);
+    padding: 5px 10px;
+    font-size: 0.75rem;
+    min-height: 28px;
+    border-radius: 5px;
+    font-weight: 600;
+  }
+
+  .btn-buy:hover { background: rgba(245,158,11,0.22); }
+
+  .task-empty {
+    text-align: center;
+    padding: 36px;
+    color: var(--muted);
+    font-size: 0.84rem;
+  }
+
+  /* 公告卡片 */
+  .notice-card {
+    background: rgba(245,158,11,0.07);
+    border: 1px solid rgba(245,158,11,0.35);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .notice-header { padding: 14px 18px 0; }
+  .notice-header-left { font-weight: 700; font-size: 0.92rem; color: var(--warn); }
+  .notice-body { padding: 10px 18px 16px; }
+
+  .notice-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+  .notice-item { font-size: 0.84rem; line-height: 1.55; color: var(--text); }
+
+  .notice-links { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(245,158,11,0.2); }
+
+  .notice-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(245,158,11,0.1);
+    border: 1px solid rgba(245,158,11,0.25);
+    border-radius: 6px;
+    padding: 10px 12px;
+    text-decoration: none;
+    color: var(--warn);
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    word-break: break-all;
+  }
+
+  .notice-link:hover { background: rgba(245,158,11,0.18); }
+
+  @media (max-width: 480px) {
+    body { padding-top: 16px; }
+    h1 { font-size: 1.2rem; margin-bottom: 16px; }
+    .card { padding: 16px; }
+    .tab { font-size: 0.78rem; padding: 8px 4px; }
+    .radio-group { flex-direction: column; }
+    .info-key { min-width: 64px; }
+    .task-filter-tab { padding: 10px 12px; font-size: 0.78rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Gemini会员自助充值<span class="pro-badge">Pro</span></h1>
+
+  <!-- 系统公告 -->
+  <div class="notice-card">
+    <div class="notice-header">
+      <div class="notice-header-left">📢 系统公告与使用说明</div>
+    </div>
+    <div class="notice-body">
+      <ul class="notice-list">
+        <li class="notice-item"><strong>使用说明：</strong>请务必删除所有付款资料后再提交。</li>
+        <li class="notice-item"><strong>家庭组限制：</strong>若账号已加入家庭组，请确保家庭中没有任何有效订阅，否则无法订阅；若家庭组存在有效订阅，退出家庭组即可订阅。</li>
+        <li class="notice-item"><strong>订阅冲突：</strong>请确保账号当前没有任何有效订阅再提交任务。</li>
+        <li class="notice-item"><strong>新号风险：</strong>新注册账号非常脆弱，极易触发 Google 风控（提示需要常用设备登录），强烈建议使用老号。</li>
+        <li class="notice-item"><strong>账号安全：</strong>订阅完成后请及时修改密码或 2FA，避免不必要的纠纷。</li>
+        <li class="notice-item"><strong>提交前检查：</strong>请开启 2FA 并关闭支付资料后再提交。</li>
+      </ul>
+      <div class="notice-links">
+        <a class="notice-link" href="https://payments.google.com/gp/w/home/settings" target="_blank" rel="noopener">关闭支付资料 → payments.google.com</a>
+        <a class="notice-link" href="https://my.feishu.cn/wiki/CFitw1NmxiC1y4k4VvFcgn5MnWh?from=from_copylink" target="_blank" rel="noopener">开启 2FA 教程（飞书文档）</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 卡密区域 -->
+  <div class="card">
+    <div class="card-title">卡密 / 认证</div>
+    <div class="key-row">
+      <input type="text" id="cdkey" placeholder="输入你的卡密 cdkey" autocomplete="off" />
+      <div class="key-row-actions">
+        <div class="balance-badge" id="balanceBadge">— 额度</div>
+        <button id="btnBalance" onclick="queryBalance()">查询</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提交记录表格（卡密卡片下方，始终可见） -->
+  <div class="task-list" id="taskList" style="display:none">
+    <div style="display:flex;align-items:center;border-bottom:1px solid var(--border)">
+      <div class="task-filter-bar" style="border-bottom:none;flex:1">
+        <button class="task-filter-tab active" onclick="setFilter('all',this)">全部记录</button>
+        <button class="task-filter-tab" onclick="setFilter('active',this)">等待及运行</button>
+        <button class="task-filter-tab" onclick="setFilter('success',this)">订阅成功</button>
+        <button class="task-filter-tab" onclick="setFilter('failed',this)">失败 / 异常</button>
+      </div>
+      <span class="poll-indicator" id="pollIndicator">
+        <span class="poll-dot" id="pollDot"></span>
+        <span id="pollText">—</span>
+      </span>
+    </div>
+    <div class="task-table-wrap">
+      <table class="task-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>邮箱 (EMAIL)</th>
+            <th>运行状态</th>
+            <th>运行详情 (MESSAGE)</th>
+            <th>完成时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="taskCards"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 标签页 -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('submit', this)">提交任务</button>
+    <button class="tab" onclick="switchTab('status', this)">手动查询</button>
+  </div>
+
+  <!-- 提交任务 -->
+  <div id="tab-submit" class="tab-panel active">
+    <div class="card">
+      <div class="card-title">提交充值任务</div>
+
+      <div class="field">
+        <label>Google 账号邮箱</label>
+        <input type="email" id="email" placeholder="example@gmail.com" />
+      </div>
+
+      <div class="field">
+        <label class="field-optional">账号密码</label>
+        <input type="text" id="password" placeholder="Google 账号密码" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label class="field-optional">2FA 密钥</label>
+        <input type="text" id="twofa" placeholder="32位2FA 密钥（非验证码）" />
+      </div>
+
+
+      <button class="btn-full" id="btnSubmit" onclick="submitTask()">提交任务</button>
+    </div>
+  </div>
+
+  <!-- 手动查询 -->
+  <div id="tab-status" class="tab-panel">
+    <div class="card">
+      <div class="card-title">手动查询任务状态</div>
+
+      <div class="field">
+        <label>任务ID（优先）</label>
+        <input type="number" id="queryTaskId" placeholder="提交任务后返回的任务ID" />
+      </div>
+
+      <div class="field">
+        <label class="field-optional">或使用邮箱查询</label>
+        <input type="email" id="queryEmail" placeholder="example@gmail.com" />
+      </div>
+
+      <button class="btn-full" id="btnStatus" onclick="queryStatus()">查询状态</button>
+      <div class="result" id="statusResult"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'https://aidone.lol/openapi';
+
+// 卡密持久化
+const cdkeyInput = document.getElementById('cdkey');
+cdkeyInput.value = localStorage.getItem('cdkey') || '';
+cdkeyInput.addEventListener('input', () => localStorage.setItem('cdkey', cdkeyInput.value.trim()));
+
+function getCdkey() {
+  const v = cdkeyInput.value.trim();
+  if (!v) { alert('请先输入卡密'); return null; }
+  return v;
+}
+
+async function callApi(body) {
+  const res = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+function setLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  btn.disabled = loading;
+  btn.dataset.orig = btn.dataset.orig || btn.innerHTML;
+  btn.innerHTML = loading ? `<span class="spinner"></span>请求中...` : btn.dataset.orig;
+}
+
+function showResult(elId, content, type = 'success') {
+  const el = document.getElementById(elId);
+  el.className = `result show ${type}`;
+  el.innerHTML = content;
+}
+
+function processMsg(msg) {
+  if (!msg) return msg;
+  return msg
+    .replace(/提取成功/g, '订阅成功')
+    .replace(/https?:\/\/\S+/g, '')
+    .trim()
+    .replace(/:$/, '');
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+function selectType(type) {
+  document.getElementById('opt-full').classList.toggle('selected', type === 'full');
+  document.getElementById('opt-extract').classList.toggle('selected', type === 'extract');
+}
+
+// ── 任务记录 ──
+const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+let currentFilter = 'all';
+let pollTimer = null;
+
+function saveTasks() {
+  localStorage.setItem('tasks', JSON.stringify(tasks));
+}
+
+const STATUS_LABEL = { Pending: '排队中', Running: '执行中', Success: '订阅成功', Failed: '执行失败' };
+
+function filterTasks() {
+  if (currentFilter === 'all') return tasks;
+  if (currentFilter === 'active') return tasks.filter(t => t.status === 'Pending' || t.status === 'Running');
+  if (currentFilter === 'success') return tasks.filter(t => t.status === 'Success');
+  if (currentFilter === 'failed') return tasks.filter(t => t.status === 'Failed');
+  return tasks;
+}
+
+function setFilter(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.task-filter-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTaskList();
+}
+
+function addTask(task) {
+  tasks.unshift(task);
+  saveTasks();
+  document.getElementById('taskList').style.display = 'block';
+  renderTaskList();
+  startPolling();
+}
+
+function updateTask(task_id, patch) {
+  const t = tasks.find(t => t.task_id === task_id);
+  if (t) Object.assign(t, patch);
+  saveTasks();
+  renderTaskList();
+}
+
+function renderTaskList() {
+  const filtered = filterTasks();
+  const tbody = document.getElementById('taskCards');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="task-empty">暂无记录</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(renderRow).join('');
+}
+
+function renderRow(t) {
+  const s = t.status || 'Pending';
+  const typeLabel = t.task_type === 'extract' ? '仅提取链接' : '完整订阅';
+  const msg = processMsg(t.message) || '—';
+
+  // 操作按钮
+  let actions = `<div class="btn-group">`;
+
+  if (s === 'Pending') {
+    actions += `<button class="btn-cancel-row" onclick="cancelFromRecord(${t.task_id})">取消排队</button>`;
+  }
+
+  if (s === 'Running') {
+    actions += `<button class="btn-detail" onclick="refreshTask(${t.task_id})">刷新</button>`;
+  }
+
+  if ((s === 'Success' || s === 'Failed') && t.offer_url) {
+    actions += `<button class="btn-detail" onclick="showDetail(${t.task_id})">详情</button>`;
+    actions += `<button class="btn-copy" onclick="copyLink(${t.task_id})">复制链接</button>`;
+  } else if (s === 'Failed' && t.has_offer_url && !t.offer_url) {
+    actions += `<button class="btn-detail" onclick="showDetail(${t.task_id})">详情</button>`;
+    actions += `<button class="btn-buy" onclick="purchaseLink(${t.task_id})">购买链接</button>`;
+  } else if (s === 'Success' || s === 'Failed') {
+    actions += `<button class="btn-detail" onclick="showDetail(${t.task_id})">详情</button>`;
+  }
+
+  actions += `</div>`;
+
+  return `<tr id="trow-${t.task_id}">
+    <td class="col-id">${t.task_id}</td>
+    <td class="col-email"><span title="${escHtml(t.email)}">${escHtml(t.email)}</span></td>
+    <td class="col-status">
+      <div><span class="type-tag">${typeLabel}</span></div>
+      <span class="status-badge sb-${s}"><span class="status-dot"></span>${STATUS_LABEL[s] || s}</span>
+    </td>
+    <td class="col-msg"><span title="${escHtml(msg)}">${escHtml(msg)}</span></td>
+    <td class="col-time">${t.completed_at || '—'}</td>
+    <td class="col-action">${actions}</td>
+  </tr>`;
+}
+
+// 详情弹窗（简易 alert）
+function showDetail(task_id) {
+  const t = tasks.find(t => t.task_id === task_id);
+  if (!t) return;
+  const lines = [
+    `任务ID: ${t.task_id}`,
+    `邮箱: ${t.email}`,
+    `状态: ${STATUS_LABEL[t.status] || t.status}`,
+    `类型: ${t.task_type === 'extract' ? '仅提取链接' : '完整订阅'}`,
+    t.message ? `消息: ${t.message}` : '',
+    t.completed_at ? `完成时间: ${t.completed_at}` : '',
+    t.offer_url ? `链接: ${t.offer_url}` : '',
+  ].filter(Boolean);
+  alert(lines.join('\n'));
+}
+
+function copyLink(task_id) {
+  const t = tasks.find(t => t.task_id === task_id);
+  if (!t || !t.offer_url) return;
+  navigator.clipboard.writeText(t.offer_url).then(() => {
+    alert('链接已复制到剪贴板');
+  }).catch(() => {
+    prompt('请手动复制链接：', t.offer_url);
+  });
+}
+
+// 轮询
+function startPolling() {
+  if (pollTimer) return;
+  pollOnce();
+}
+
+async function pollOnce() {
+  const active = tasks.filter(t => t.status === 'Pending' || t.status === 'Running');
+  const dot = document.getElementById('pollDot');
+  const txt = document.getElementById('pollText');
+
+  if (!active.length) {
+    dot.classList.remove('active');
+    txt.textContent = '全部完成';
+    pollTimer = null;
+    return;
+  }
+
+  dot.classList.add('active');
+  txt.textContent = `轮询中 (${active.length})`;
+
+  const cdkey = cdkeyInput.value.trim();
+  if (!cdkey) { pollTimer = null; return; }
+
+  for (const t of active) {
+    try {
+      const data = await callApi({ action: 'get_status', cdkey, task_id: t.task_id });
+      if (data.success && data.data) {
+        const d = data.data;
+        updateTask(t.task_id, {
+          status: d.status,
+          message: d.message,
+          completed_at: d.completed_at,
+          has_offer_url: d.has_offer_url,
+          offer_url: d.offer_url,
+        });
+      }
+    } catch (_) {}
+  }
+
+  const stillActive = tasks.filter(t => t.status === 'Pending' || t.status === 'Running');
+  if (stillActive.length) {
+    pollTimer = setTimeout(pollOnce, 5000);
+  } else {
+    dot.classList.remove('active');
+    txt.textContent = '全部完成';
+    pollTimer = null;
+  }
+}
+
+async function refreshTask(task_id) {
+  const cdkey = getCdkey(); if (!cdkey) return;
+  try {
+    const data = await callApi({ action: 'get_status', cdkey, task_id });
+    if (data.success && data.data) {
+      const d = data.data;
+      updateTask(task_id, { status: d.status, message: d.message, completed_at: d.completed_at, has_offer_url: d.has_offer_url, offer_url: d.offer_url });
+    }
+  } catch (e) { alert('刷新失败：' + e.message); }
+}
+
+async function cancelFromRecord(task_id) {
+  const cdkey = getCdkey(); if (!cdkey) return;
+  if (!confirm(`确认取消任务 #${task_id}？额度将立即退还。`)) return;
+  try {
+    const data = await callApi({ action: 'cancel_task', cdkey, task_id });
+    if (data.success) {
+      updateTask(task_id, { status: 'Failed', message: '已手动取消，额度已退还' });
+      queryBalance();
+    } else {
+      alert(data.message || '取消失败');
+    }
+  } catch (e) { alert('网络错误：' + e.message); }
+}
+
+async function purchaseLink(task_id) {
+  const cdkey = getCdkey(); if (!cdkey) return;
+  if (!confirm(`确认花费 0.5 额度购买 Task #${task_id} 的优惠链接？`)) return;
+  try {
+    const data = await callApi({ action: 'purchase_failed_link', cdkey, task_id });
+    if (data.success) {
+      updateTask(task_id, { offer_url: data.offer_url });
+      document.getElementById('balanceBadge').textContent = `${data.remaining_uses} 额度`;
+    } else {
+      alert(data.message || '购买失败');
+    }
+  } catch (e) { alert('网络错误：' + e.message); }
+}
+
+// 查询余额
+async function queryBalance() {
+  const cdkey = getCdkey(); if (!cdkey) return;
+  setLoading('btnBalance', true);
+  try {
+    const data = await callApi({ action: 'get_balance', cdkey });
+    document.getElementById('balanceBadge').textContent = data.success ? `${data.remaining_uses} 额度` : '查询失败';
+    // 查询成功后显示任务记录（若有）
+    if (data.success && tasks.length) {
+      document.getElementById('taskList').style.display = 'block';
+      renderTaskList();
+    }
+  } catch { document.getElementById('balanceBadge').textContent = '网络错误'; }
+  finally { setLoading('btnBalance', false); }
+}
+
+// 提交任务
+async function submitTask() {
+  const cdkey = getCdkey(); if (!cdkey) return;
+  const email = document.getElementById('email').value.trim();
+  if (!email) { alert('请输入 Google 账号邮箱'); return; }
+
+  const task_type = 'full';
+  const body = { action: 'submit_task', cdkey, email, task_type };
+  const pw = document.getElementById('password').value;
+  const twofa = document.getElementById('twofa').value.trim();
+  if (pw) body.password = pw;
+  if (twofa) body.twofa = twofa;
+
+  setLoading('btnSubmit', true);
+  try {
+    const data = await callApi(body);
+    if (data.success) {
+      addTask({ task_id: data.task_id, email, task_type, status: 'Pending', message: data.message || '任务已进入队列' });
+      document.getElementById('balanceBadge').textContent = `${data.remaining_uses} 额度`;
+      document.getElementById('email').value = '';
+      document.getElementById('password').value = '';
+    } else {
+      alert(data.message || '提交失败');
+    }
+  } catch (e) { alert('网络错误：' + e.message); }
+  finally { setLoading('btnSubmit', false); }
+}
+
+// 手动查询
+async function queryStatus() {
+  const cdkey = getCdkey(); if (!cdkey) return;
+  const task_id = document.getElementById('queryTaskId').value;
+  const email = document.getElementById('queryEmail').value.trim();
+  if (!task_id && !email) { alert('请输入 任务ID 或邮箱'); return; }
+
+  const body = { action: 'get_status', cdkey };
+  if (task_id) body.task_id = parseInt(task_id);
+  else body.email = email;
+
+  setLoading('btnStatus', true);
+  try {
+    const data = await callApi(body);
+    if (data.success && data.data) {
+      const d = data.data;
+      const sl = STATUS_LABEL[d.status] || d.status;
+
+      let offerHtml = '';
+      if (d.has_offer_url && d.offer_url) {
+        offerHtml = `<div class="offer-section" style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-copy sm" onclick="window.open('${escHtml(d.offer_url)}','_blank')">打开订阅链接</button>
+          <button class="btn-detail sm" onclick="navigator.clipboard.writeText('${escHtml(d.offer_url)}').then(()=>alert('已复制'))">复制链接</button>
+        </div>`;
+      } else if (d.has_offer_url && !d.offer_url) {
+        offerHtml = `<div class="offer-section">
+          <div style="font-size:0.8rem;color:var(--warn);margin-bottom:6px">已捕获优惠链接（购买解锁，扣 0.5 额度）</div>
+          <button class="btn-buy sm" onclick="purchaseLinkManual(${d.task_id})">购买并解锁链接</button>
+        </div>`;
+      }
+
+      const cancelBtn = d.status === 'Pending'
+        ? `<div style="margin-top:10px"><button class="btn-cancel-row sm" onclick="cancelManual(${d.task_id})">取消排队</button></div>`
+        : '';
+
+      showResult('statusResult', `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+          <span style="font-weight:600;font-size:0.86rem">#${d.task_id} &nbsp; ${escHtml(d.email)}</span>
+          <span class="status-badge sb-${d.status}"><span class="status-dot"></span>${sl}</span>
+        </div>
+        <div class="info-grid">
+          ${d.message ? `<div class="info-row"><span class="info-key">消息</span><span class="info-val">${escHtml(processMsg(d.message))}</span></div>` : ''}
+          ${d.task_type ? `<div class="info-row"><span class="info-key">类型</span><span class="info-val">${d.task_type === 'full' ? '完整订阅' : '仅提取链接'}</span></div>` : ''}
+          ${d.completed_at ? `<div class="info-row"><span class="info-key">完成时间</span><span class="info-val">${escHtml(d.completed_at)}</span></div>` : ''}
+        </div>
+        ${offerHtml}${cancelBtn}
+      `, d.status === 'Failed' ? 'warn' : 'success');
+    } else {
+      showResult('statusResult', `<span style="color:var(--error)">✗ ${data.message || '查询失败'}</span>`, 'error');
+    }
+  } catch (e) {
+    showResult('statusResult', `<span style="color:var(--error)">✗ 网络错误：${e.message}</span>`, 'error');
+  } finally { setLoading('btnStatus', false); }
+}
+
+async function cancelManual(task_id) {
+  const cdkey = getCdkey(); if (!cdkey) return;
+  if (!confirm(`确认取消任务 #${task_id}？`)) return;
+  try {
+    const data = await callApi({ action: 'cancel_task', cdkey, task_id });
+    if (data.success) {
+      showResult('statusResult', `<span style="color:var(--success)">✓ ${data.message || '已取消，额度已退还'}</span>`, 'success');
+      queryBalance();
+    } else { alert(data.message || '取消失败'); }
+  } catch (e) { alert('网络错误：' + e.message); }
+}
+
+// 页面加载时恢复记录
+(function initTasks() {
+  if (!tasks.length) return;
+  document.getElementById('taskList').style.display = 'block';
+  renderTaskList();
+  const hasActive = tasks.some(t => t.status === 'Pending' || t.status === 'Running');
+  if (hasActive) startPolling();
+})();
+
+async function purchaseLinkManual(task_id) {
+  const cdkey = getCdkey(); if (!cdkey) return;
+  if (!confirm(`确认花费 0.5 额度购买 Task #${task_id} 的优惠链接？`)) return;
+  try {
+    const data = await callApi({ action: 'purchase_failed_link', cdkey, task_id });
+    if (data.success) {
+      document.getElementById('balanceBadge').textContent = `${data.remaining_uses} 额度`;
+      showResult('statusResult',
+        `<div style="color:var(--success);font-weight:700;margin-bottom:8px">✓ 购买成功</div>
+        <div class="offer-section">
+          <div style="margin-bottom:5px;font-size:0.78rem;color:var(--muted)">优惠链接</div>
+          <a href="${escHtml(data.offer_url)}" target="_blank" rel="noopener">${escHtml(data.offer_url)}</a>
+        </div>`, 'success');
+    } else { alert(data.message || '购买失败'); }
+  } catch (e) { alert('网络错误：' + e.message); }
+}
+</script>
+</body>
+</html>
